@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Онлайн-Школа зі Зірочками</title>
+    
+    <!-- Підключення бібліотек Firebase для зв'язку через інтернет -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #74b9ff, #a29bfe);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        .welcome-screen, .card {
+            background: white;
+            padding: 30px;
+            width: 100%;
+            max-width: 500px;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            text-align: center;
+            margin-bottom: 20px;
+            position: relative;
+        }
+        h1, h2 { color: #2d3436; }
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0 15px 0;
+            border: 1px solid #dfe6e9;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 14px;
+            text-align: left;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #0984e3;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 5px;
+        }
+        button:hover { background: #74b9ff; }
+        .avatar-box {
+            width: 90px;
+            height: 90px;
+            background: #dfe6e9;
+            border-radius: 50%;
+            margin: 0 auto 10px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 35px;
+            border: 4px solid transparent;
+            overflow: hidden;
+        }
+        .avatar-box img { width: 100%; height: 100%; object-fit: cover; }
+        .item-card, .homework-item {
+            background: #f8f9fa;
+            padding: 12px;
+            margin-top: 10px;
+            border-radius: 8px;
+            text-align: left;
+            border-left: 4px solid #0984e3;
+        }
+        .chat-box {
+            background: #fff;
+            border: 1px solid #dfe6e9;
+            border-radius: 6px;
+            padding: 10px;
+            height: 120px;
+            overflow-y: auto;
+            margin-bottom: 10px;
+            text-align: left;
+            font-size: 13px;
+        }
+        .menu-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #dfe6e9;
+            color: #2d3436;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 6px;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 0;
+        }
+        .menu-dropdown {
+            position: absolute;
+            top: 60px;
+            right: 15px;
+            background: white;
+            border: 1px solid #dfe6e9;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            display: none;
+            flex-direction: column;
+            width: 160px;
+            z-index: 10;
+            overflow: hidden;
+        }
+        .menu-dropdown button {
+            background: white;
+            color: #2d3436;
+            border: none;
+            padding: 10px 15px;
+            text-align: left;
+            width: 100%;
+            margin-top: 0;
+            border-radius: 0;
+            font-weight: normal;
+        }
+        .menu-dropdown button:hover { background: #f1f2f6; }
+        .hidden { display: none; }
+
+        /* Стилі рамок */
+        .border-fire { border: 4px solid #ff4757 !important; box-shadow: 0 0 12px #ff4757; }
+        .border-neon { border: 4px solid #2ed573 !important; box-shadow: 0 0 15px #2ed573, inset 0 0 10px #2ed573; }
+        .border-space { border: 4px solid transparent !important; background: linear-gradient(white, white) padding-box, linear-gradient(45deg, #ff007f, #7928ca, #00dfd8) border-box !important; box-shadow: 0 0 15px #7928ca; }
+        .border-lightning { border: 4px solid #f1c40f !important; box-shadow: 0 0 12px #f1c40f; }
+        .border-ice { border: 4px solid #00d2d3 !important; box-shadow: 0 0 12px #00d2d3; }
+        .border-diamond { border: 4px solid #ffffff !important; box-shadow: 0 0 15px #74b9ff, inset 0 0 10px #ffffff; }
+    </style>
+</head>
+<body>
+
+    <!-- Екран входу -->
+    <div id="welcomeScreen" class="welcome-screen">
+        <h1>👋 Онлайн-Школа</h1>
+        <p>Введіть дані для входу:</p>
+        <input type="email" id="userEmailInput" placeholder="Ваша пошта" oninput="checkEmailOnInput()">
+        <input type="text" id="userNameInput" placeholder="Ваше ім'я">
+        <input type="password" id="userPassInput" placeholder="Пароль учня">
+        <button onclick="loginOrRegisterStudent()" style="background: #00b894;">Увійти / Зареєструватися</button>
+        <hr style="margin: 20px 0; border: 0; border-top: 1px solid #dfe6e9;">
+        <input type="password" id="loginPass" placeholder="Пароль вчителя">
+        <button onclick="loginAsTeacher()" style="background: #2d3436;">Увійти як вчитель</button>
+    </div>
+
+    <!-- Кабінет Учня -->
+    <div id="studentContainer" class="card hidden">
+        <button class="menu-btn" onclick="toggleMenu()">☰</button>
+        <div id="menuDropdown" class="menu-dropdown">
+            <button onclick="switchTab('profile')">Профіль 👫</button>
+            <button onclick="switchTab('leaderboard')">Рейтинг 🏆</button>
+            <button onclick="switchTab('homework')">Домашка & Чат 📝</button>
+        </div>
+
+        <div id="tabProfile">
+            <div id="studentAvatar" class="avatar-box">👤</div>
+            <h2 id="studentGreeting">Привіт, учню!</h2>
+            <p>⭐ Зірочок: <span id="studentStars">0</span></p>
+            <div class="item-card">
+                <b>🖼️ Змінити фото профілю:</b><br>
+                <input type="file" id="uploadAvatar" accept="image/*" onchange="handleImageUpload(event)" style="margin-top: 8px;">
+            </div>
+            <h3>🛍️ Магазин рамок</h3>
+            <div class="item-card">
+                <b>🔥 Вогняна рамка</b> - 100 зірочок <br>
+                <button onclick="previewBorder('fire')" style="background: #ff4757; margin-bottom: 5px;">👀 Подивитися</button>
+                <button onclick="buyBorder('fire', 100)" style="background: #ff6b81; margin-top: 0;">Купити</button>
+            </div>
+            <div class="item-card">
+                <b>💚 Неонова рамка</b> - 300 зірочок <br>
+                <button onclick="previewBorder('neon')" style="background: #2ed573; margin-bottom: 5px;">👀 Подивитися</button>
+                <button onclick="buyBorder('neon', 300)" style="background: #26af5f; margin-top: 0;">Купити</button>
+            </div>
+            <div class="item-card">
+                <b>🌌 Космічна рамка</b> - 500 зірочок <br>
+                <button onclick="previewBorder('space')" style="background: #7928ca; margin-bottom: 5px;">👀 Подивитися</button>
+                <button onclick="buyBorder('space', 500)" style="background: #5f27cd; margin-top: 0;">Купити</button>
+            </div>
+            <div class="item-card">
+                <b>⚡ Блискавка</b> - 150 зірочок <br>
+                <button onclick="previewBorder('lightning')" style="background: #f1c40f; color: black; margin-bottom: 5px;">👀 Подивитися</button>
+                <button onclick="buyBorder('lightning', 150)" style="background: #f39c12; margin-top: 0;">Купити</button>
+            </div>
+            <div class="item-card">
+                <b>🧊 Крижана</b> - 200 зірочок <br>
+                <button onclick="previewBorder('ice')" style="background: #00d2d3; margin-bottom: 5px;">👀 Подивитися</button>
+                <button onclick="buyBorder('ice', 200)" style="background: #01a3a4; margin-top: 0;">Купити</button>
+            </div>
+            <div class="item-card">
+                <b>💎 Діамантова</b> - 400 зірочок <br>
+                <button onclick="previewBorder('diamond')" style="background: #74b9ff; margin-bottom: 5px;">👀 Подивитися</button>
+                <button onclick="buyBorder('diamond', 400)" style="background: #0984e3; margin-top: 0;">Купити</button>
+            </div>
+            <div class="item-card">
+                <button onclick="previewBorder('none')" style="background: #636e72;">Скинути рамку</button>
+            </div>
+        </div>
+
+        <div id="tabLeaderboard" class="hidden">
+            <h2>🏆 Рейтинг учнів</h2>
+            <div id="leaderboardList" style="text-align: left;"></div>
+        </div>
+
+        <div id="tabHomework" class="hidden">
+            <h2>📝 Домашнє завдання</h2>
+            <div id="studentTaskView" class="homework-item">Поки немає завдань.</div>
+            <button onclick="submitDone()" style="background: #00b894; margin-top: 10px;">✅ Позначити як виконано</button>
+            
+            <h3 style="margin-top: 20px;">💬 Чат з вчителем</h3>
+            <div id="studentChatBox" class="chat-box"></div>
+            <input type="text" id="studentChatInput" placeholder="Написати вчителю...">
+            <button onclick="sendStudentMessage()">Надіслати повідомлення</button>
+        </div>
+
+        <button onclick="logout()" style="background: #d63031; margin-top: 20px;">Вийти</button>
+    </div>
+
+    <!-- Кабінет Вчителя -->
+    <div id="teacherCard" class="card hidden">
+        <h2>📚 Кабінет Вчителя</h2>
+        <h3>📝 Створити завдання</h3>
+        <textarea id="teacherTaskInput" placeholder="Введи завдання для учнів..."></textarea>
+        <button onclick="postTeacherTask()">Опублікувати завдання</button>
+        
+        <h3 style="margin-top: 20px;">📥 Здані роботи та чати</h3>
+        <div id="teacherSubmissions"></div>
+
+        <button onclick="logout()" style="background: #d63031; margin-top: 20px;">Вийти</button>
+    </div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "TVIY_API_KEY",
+        authDomain: "TVIY_PROYEKT.firebaseapp.com",
+        projectId: "TVIY_PROYEKT",
+        storageBucket: "TVIY_PROYEKT.appspot.com",
+        messagingSenderId: "123456789",
+        appId: "1:123:web:abc"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const cloudDb = firebase.firestore();
+
+    let teacherPassword = "teacher83746nik1209736soloffdggk";
+    let currentUser = "";
+    
+    let db = {
+        currentTask: "Поки немає завдань від вчителя.",
+        students: {}, 
+        submissions: [],
+        chats: {}
+    };
+
+    cloudDb.collection("school").doc("data").onSnapshot((doc) => {
+        if (doc.exists) {
+            db = doc.data();
+            if (currentUser) {
+                updateStudentUI();
+                if(document.getElementById('teacherCard').style.display === 'block') {
+                    renderTeacherPanel();
+                }
+            }
+        }
+    });
+
+    function saveToCloud() {
+        cloudDb.collection("school").doc("data").set(db);
+    }
+
+    function checkEmailOnInput() {
+        let emailInput = document.getElementById('userEmailInput').value.trim();
+        let nameInput = document.getElementById('userNameInput');
+        let foundUser = Object.keys(db.students || {}).find(name => db.students[name].email === emailInput);
+        if (foundUser) nameInput.value = foundUser;
+    }
+
+    function loginOrRegisterStudent() {
+        let email = document.getElementById('userEmailInput').value.trim();
+        let name = document.getElementById('userNameInput').value.trim();
+        let password = document.getElementById('userPassInput').value.trim();
+
+        if (!email || !name || !password) {
+            alert("Заповніть пошту, ім'я та пароль!");
+            return;
+        }
+
+        if (!db.students) db.students = {};
+        if (!db.chats) db.chats = {};
+
+        if (!db.students[name]) {
+            db.students[name] = { stars: 0, border: 'none', email: email, password: password, avatar: '' };
+            db.chats[name] = [];
+            saveToCloud();
+        }
+        
+        currentUser = name;
+        startStudentSession();
+    }
+
+    function startStudentSession() {
+        document.getElementById('welcomeScreen').classList.add('hidden');
+        document.getElementById('studentContainer').classList.remove('hidden');
+        updateStudentUI();
+        switchTab('profile');
+    }
+
+    function loginAsTeacher() {
+        let pass = document.getElementById('loginPass').value.trim();
+        if (pass === teacherPassword) {
+            document.getElementById('welcomeScreen').classList.add('hidden');
+            document.getElementById('teacherCard').classList.remove('hidden');
+            renderTeacherPanel();
+        } else {
+            alert("Невірний пароль вчителя!");
+        }
+    }
+
+    function toggleMenu() {
+        let menu = document.getElementById('menuDropdown');
+        menu.style.display = menu.style.display === 'flex' ? 'none' : 'flex';
+    }
+
+    function switchTab(tabName) {
+        document.getElementById('tabProfile').classList.add('hidden');
+        document.getElementById('tabLeaderboard').classList.add('hidden');
+        document.getElementById('tabHomework').classList.add('hidden');
+
+        if (tabName === 'profile') document.getElementById('tabProfile').classList.remove('hidden');
+        if (tabName === 'leaderboard') {
+            document.getElementById('tabLeaderboard').classList.remove('hidden');
+            renderLeaderboard();
+        }
+        if (tabName === 'homework') {
+            document.getElementById('tabHomework').classList.remove('hidden');
+            renderStudentChat();
+        }
+        document.getElementById('menuDropdown').style.display = 'none';
+    }
+
+    function postTeacherTask() {
+        let text = document.getElementById('teacherTaskInput').value.trim();
+        if (text) {
+            db.currentTask = text;
+            db.submissions = []; 
+            saveToCloud();
+            alert("Завдання опубліковано для всього класу!");
+            document.getElementById('teacherTaskInput').value = "";
+        }
+    }
+
+    function submitDone() {
+        if (!db.submissions) db.submissions = [];
+        if (!db.submissions.some(sub => sub.student === currentUser)) {
+            db.submissions.push({ student: currentUser, task: db.currentTask });
+            saveToCloud();
+            alert("Роботу надіслано вчителю!");
+        } else {
+            alert("Ви вже надіслали роботу!");
+        }
+    }
+
+    function sendStudentMessage() {
+        let text = document.getElementById('studentChatInput').value.trim();
+        if (!text) return;
+        if (!db.chats) db.chats = {};
+        if (!db.chats[currentUser]) db.chats[currentUser] = [];
+        db.chats[currentUser].push({ sender: currentUser, text: text });
+        saveToCloud();
+        document.getElementById('studentChatInput').value = "";
+        renderStudentChat();
+    }
+
+    function renderStudentChat() {
+        let chatBox = document.getElementById('studentChatBox');
+        let messages = (db.chats && db.chats[currentUser]) || [];
+        chatBox.innerHTML = messages.map(m => `<b>${m.sender}:</b> ${m.text}`).join('<br>') || "Немає повідомлень.";
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function sendTeacherMessage(studentName) {
+        let text = document.getElementById(`teacher-msg-${studentName}`).value.trim();
+        if (!text) return;
+        if (!db.chats[studentName]) db.chats[studentName] = [];
+        db.chats[studentName].push({ sender: "Вчитель", text: text });
+        saveToCloud();
+        renderTeacherPanel();
+    }
+
+    function updateStudentUI() {
+        if (!currentUser || !db.students || !db.students[currentUser]) return;
+        document.getElementById('studentGreeting').innerText = `Привіт, ${currentUser}!`;
+        document.getElementById('studentStars').innerText = db.students[currentUser].stars;
+        document.getElementById('studentTaskView').innerText = db.currentTask;
+        
+        let av = document.getElementById('studentAvatar');
+        let avatarData = db.students[currentUser].avatar;
+        av.innerHTML = avatarData ? `<img src="${avatarData}" alt="Avatar">` : `👤`;
+
+        applyBorderClass(db.students[currentUser].border);
+        renderStudentChat();
+    }
+
+    function applyBorderClass(borderType) {
+        let av = document.getElementById('studentAvatar');
+        av.className = "avatar-box"; 
+        
+        if (borderType === 'fire') av.classList.add('border-fire');
+        else if (borderType === 'neon') av.classList.add('border-neon');
+        else if (borderType === 'space') av.classList.add('border-space');
+        else if (borderType === 'lightning') av.classList.add('border-lightning');
+        else if (borderType === 'ice') av.classList.add('border-ice');
+        else if (borderType === 'diamond') av.classList.add('border-diamond');
+    }
+
+    function previewBorder(type) {
+        applyBorderClass(type);
+    }
+
+    function handleImageUpload(event) {
+        let file = event.target.files[0];
+        if (file) {
+            let reader = new FileReader();
+            reader.onload = function(e) {
+                db.students[currentUser].avatar = e.target.result;
+                saveToCloud();
+                updateStudentUI();
+            }
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function buyBorder(type, cost) {
+        if (db.students[currentUser].stars >= cost) {
+            db.students[currentUser].stars -= cost;
+            db.students[currentUser].border = type;
+            saveToCloud();
+            updateStudentUI();
+            alert("Покупка успішна!");
+        } else {
+            alert("Недостатньо зірочок!");
+        }
+    }
+
+    function renderLeaderboard() {
+        let sorted = Object.entries(db.students || {}).sort((a, b) => b[1].stars - a[1].stars);
+        document.getElementById('leaderboardList').innerHTML = sorted.map(([name, data], i) => 
+            `<div class="homework-item">${i + 1}. <b>${name}</b> — ⭐ ${data.stars}</div>`).join('') || "Поки порожньо.";
+    }
+
+    function renderTeacherPanel() {
+        let div = document.getElementById('teacherSubmissions');
+        let submissions = db.submissions || [];
+        div.innerHTML = submissions.length ? submissions.map((sub, i) => `
+            <div class="homework-item">
+                <b>Учень:</b> ${sub.student} <br>
+                <b>Завдання:</b> ${sub.task} <br>
+                <input type="number" id="stars-${i}" value="5" style="width: 100%; margin: 5px 0;">
+                <button onclick="rewardStudent('${sub.student}', ${i})">Нарахувати зірочки</button>
+                <hr>
+                <b>Чат:</b>
+                <div class="chat-box" style="height: 80px;">${(db.chats && db.chats[sub.student] ? db.chats[sub.student] : []).map(m => `<b>${m.sender}:</b> ${m.text}`).join('<br>')}</div>
+                <input type="text" id="teacher-msg-${sub.student}" placeholder="Відповідь учню...">
+                <button onclick="sendTeacherMessage('${sub.student}')">Відповісти</button>
+            </div>
+        `).join('') : "<p>Немає зданих робіт.</p>";
+    }
+
+    function rewardStudent(studentName, index) {
+        let count = parseInt(document.getElementById(`stars-${index}`).value) || 0;
+        if (db.students[studentName]) db.students[studentName].stars += count;
+        db.submissions.splice(index, 1);
+        saveToCloud();
+        renderTeacher
