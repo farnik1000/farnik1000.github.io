@@ -4,10 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Онлайн-Школа зі Зірочками</title>
-    
-    <!-- Підключення бібліотек Firebase для зв'язку через інтернет -->
-    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
 
     <style>
         body {
@@ -244,42 +240,18 @@
     </div>
 
 <script>
-    const firebaseConfig = {
-        apiKey: "TVIY_API_KEY",
-        authDomain: "TVIY_PROYEKT.firebaseapp.com",
-        projectId: "TVIY_PROYEKT",
-        storageBucket: "TVIY_PROYEKT.appspot.com",
-        messagingSenderId: "123456789",
-        appId: "1:123:web:abc"
-    };
-
-    firebase.initializeApp(firebaseConfig);
-    const cloudDb = firebase.firestore();
-
     let teacherPassword = "teacher83746nik1209736soloffdggk";
     let currentUser = "";
     
-    let db = {
+    let db = JSON.parse(localStorage.getItem('school_db')) || {
         currentTask: "Поки немає завдань від вчителя.",
         students: {}, 
         submissions: [],
         chats: {}
     };
 
-    cloudDb.collection("school").doc("data").onSnapshot((doc) => {
-        if (doc.exists) {
-            db = doc.data();
-            if (currentUser) {
-                updateStudentUI();
-                if(document.getElementById('teacherCard').style.display === 'block') {
-                    renderTeacherPanel();
-                }
-            }
-        }
-    });
-
-    function saveToCloud() {
-        cloudDb.collection("school").doc("data").set(db);
+    function saveToStorage() {
+        localStorage.setItem('school_db', JSON.stringify(db));
     }
 
     function checkEmailOnInput() {
@@ -305,7 +277,7 @@
         if (!db.students[name]) {
             db.students[name] = { stars: 0, border: 'none', email: email, password: password, avatar: '' };
             db.chats[name] = [];
-            saveToCloud();
+            saveToStorage();
         }
         
         currentUser = name;
@@ -328,6 +300,17 @@
         } else {
             alert("Невірний пароль вчителя!");
         }
+    }
+
+    function logout() {
+        currentUser = "";
+        document.getElementById('studentContainer').classList.add('hidden');
+        document.getElementById('teacherCard').classList.add('hidden');
+        document.getElementById('welcomeScreen').classList.remove('hidden');
+        document.getElementById('userEmailInput').value = "";
+        document.getElementById('userNameInput').value = "";
+        document.getElementById('userPassInput').value = "";
+        document.getElementById('loginPass').value = "";
     }
 
     function toggleMenu() {
@@ -357,9 +340,10 @@
         if (text) {
             db.currentTask = text;
             db.submissions = []; 
-            saveToCloud();
+            saveToStorage();
             alert("Завдання опубліковано для всього класу!");
             document.getElementById('teacherTaskInput').value = "";
+            renderTeacherPanel();
         }
     }
 
@@ -367,7 +351,7 @@
         if (!db.submissions) db.submissions = [];
         if (!db.submissions.some(sub => sub.student === currentUser)) {
             db.submissions.push({ student: currentUser, task: db.currentTask });
-            saveToCloud();
+            saveToStorage();
             alert("Роботу надіслано вчителю!");
         } else {
             alert("Ви вже надіслали роботу!");
@@ -380,7 +364,7 @@
         if (!db.chats) db.chats = {};
         if (!db.chats[currentUser]) db.chats[currentUser] = [];
         db.chats[currentUser].push({ sender: currentUser, text: text });
-        saveToCloud();
+        saveToStorage();
         document.getElementById('studentChatInput').value = "";
         renderStudentChat();
     }
@@ -397,7 +381,7 @@
         if (!text) return;
         if (!db.chats[studentName]) db.chats[studentName] = [];
         db.chats[studentName].push({ sender: "Вчитель", text: text });
-        saveToCloud();
+        saveToStorage();
         renderTeacherPanel();
     }
 
@@ -437,7 +421,7 @@
             let reader = new FileReader();
             reader.onload = function(e) {
                 db.students[currentUser].avatar = e.target.result;
-                saveToCloud();
+                saveToStorage();
                 updateStudentUI();
             }
             reader.readAsDataURL(file);
@@ -448,7 +432,7 @@
         if (db.students[currentUser].stars >= cost) {
             db.students[currentUser].stars -= cost;
             db.students[currentUser].border = type;
-            saveToCloud();
+            saveToStorage();
             updateStudentUI();
             alert("Покупка успішна!");
         } else {
@@ -484,5 +468,11 @@
         let count = parseInt(document.getElementById(`stars-${index}`).value) || 0;
         if (db.students[studentName]) db.students[studentName].stars += count;
         db.submissions.splice(index, 1);
-        saveToCloud();
-        renderTeacher
+        saveToStorage();
+        renderTeacherPanel();
+    }
+</script>
+
+</body>
+                </html>
+    
